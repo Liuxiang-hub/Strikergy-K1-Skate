@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="K1 Skate">
+<meta name="theme-color" content="#060a1c">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.png">
+<title>K1 Skate</title>
+<style>
+@font-face { font-family: "Saira"; font-style: italic; font-weight: 400 900; font-stretch: 100% 125%;
+  src: url(/fonts/saira-italic.woff2) format("woff2"); font-display: swap; }
+:root {
+  --navy: #060a1c; --text: #f2f5ff; --muted: rgba(225,232,255,.66);
+  --blue: #1e7bff; --mid: #5b4ff8; --violet: #8b2cf5; --danger: #ff3d6e; --ok: #39e0b0;
+  --glass: rgba(16,22,52,.46); --edge: rgba(175,192,255,.2);
+  --grad: linear-gradient(120deg, var(--blue), var(--mid) 55%, var(--violet));
+  --display: "Saira", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --sl: max(14px, env(safe-area-inset-left)); --sr: max(14px, env(safe-area-inset-right));
+  --st: max(12px, env(safe-area-inset-top)); --sb: max(10px, env(safe-area-inset-bottom));
+  --stick: clamp(128px, 20vmin + 44px, 196px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--navy); color: var(--text); font-family: var(--body); overflow: hidden;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 3px; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.glass { background: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 26px rgba(0,0,0,.22); }
+
+/* full-screen first-person view */
+.stage { position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(90% 70% at 30% 20%, #16245a 0, transparent 60%), radial-gradient(80% 80% at 90% 100%, #2a1660 0, transparent 60%), var(--navy); }
+.cam { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: var(--ar, 512 / 416);
+  width: max(100vw, calc(100dvh * var(--arn, 1.2308))); }
+.cam img, .cam svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cam svg { pointer-events: none; }
+.shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(6,10,28,.5), transparent 20%, transparent 70%, rgba(6,10,28,.45)); }
+.camwarn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 16px; font-size: 13px;
+  background: rgba(6,10,28,.6); color: #fff; pointer-events: none; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
+.empty img { width: 110px; border-radius: 26px; opacity: .5; }
+.empty p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+
+/* top-left: app pill (icon, robot, state) */
+.app { position: fixed; left: var(--sl); top: var(--st); height: 50px; padding: 0 16px 0 7px; border-radius: 16px; display: flex; align-items: center; gap: 10px; }
+.app img { width: 36px; height: 36px; border-radius: 10px; }
+.app .who { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.app .who em { font-family: var(--display); font-style: italic; font-weight: 900; margin-right: 4px;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.app .bar { width: 1px; height: 18px; background: var(--edge); }
+.app .state { display: flex; align-items: center; gap: 7px; font-size: 14px; white-space: nowrap; }
+.app .state b { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 14px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .dot.bad { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+/* the team name across the top of the view: big, italic, see-through */
+.brand { position: fixed; left: 0; right: 0; top: calc(var(--st) + 12px); text-align: center; pointer-events: none;
+  font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 112%; letter-spacing: .03em;
+  font-size: clamp(22px, 3.6vw, 34px); line-height: 1; opacity: .55;
+  background: linear-gradient(100deg, #8ec2ff, #a9a3ff 50%, #d0a2ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 6px rgba(20,30,120,.3)); }
+@media (orientation: portrait) { .brand { top: calc(var(--st) + 58px); font-size: 24px; left: 0 !important; right: 0 !important; } }
+.toast { position: fixed; left: 50%; top: calc(var(--st) + 6px); transform: translate(-50%, -8px); opacity: 0; transition: .25s; pointer-events: none;
+  height: 36px; padding: 0 16px; border-radius: 18px; display: flex; align-items: center; font-size: 13px; white-space: nowrap; max-width: 46vw; overflow: hidden; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* top-right: stop + status icons */
+.tools { position: fixed; right: var(--sr); top: var(--st); height: 50px; padding: 0 6px; border-radius: 16px; display: flex; align-items: center; gap: 4px; }
+.stop { height: 38px; padding: 0 14px 0 10px; border-radius: 12px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: #fff;
+  background: linear-gradient(120deg, #ff5a82, #e81e5a); box-shadow: 0 0 18px rgba(255,61,110,.45); }
+.stop:active { transform: scale(.95); }
+.tool { height: 38px; min-width: 38px; padding: 0 8px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--text); }
+.tool b { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 15px; }
+.tool.off { color: var(--muted); }
+.tool.on { color: #fff; background: var(--grad); }
+.vsep { width: 1px; height: 18px; background: var(--edge); margin: 0 2px; }
+.batt { position: relative; width: 46px; height: 22px; border: 1.6px solid rgba(235,240,255,.8); border-radius: 7px; padding: 2px; }
+.batt::after { content: ""; position: absolute; right: -5px; top: 6px; width: 3px; height: 7px; border-radius: 0 2px 2px 0; background: rgba(235,240,255,.8); }
+.batt .lvl { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--p, 0) / 100); border-radius: 4px; overflow: hidden;
+  background: linear-gradient(90deg, #1fb88e, #39e0b0); transition: width 1.2s cubic-bezier(.2,.8,.2,1), background .6s; box-shadow: 0 0 10px rgba(57,224,176,.45); }
+.batt.mid .lvl { background: linear-gradient(90deg, #e58a1f, #ffc24a); box-shadow: 0 0 10px rgba(255,180,70,.45); }
+.batt.low .lvl { background: linear-gradient(90deg, #d81e4f, #ff5a82); box-shadow: 0 0 12px rgba(255,61,110,.6); animation: low 1s ease-in-out infinite; }
+@keyframes low { 50% { opacity: .35; } }
+.batt .lvl::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -40%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: sheen 2.8s ease-in-out infinite; }
+@keyframes sheen { 60%, 100% { left: 110%; } }
+.batt b { position: relative; display: block; text-align: center; line-height: 15px; font-size: 12px !important; font-style: italic; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.batt .bolt { position: absolute; left: -11px; top: 2px; width: 10px; height: 15px; fill: #ffd84a; display: none; filter: drop-shadow(0 0 4px #ffd84a); }
+.batt.chg .bolt { display: block; animation: low 1.6s ease-in-out infinite; }
+
+/* right: mode switch (X / A / Y) */
+.modes { position: fixed; right: var(--sr); top: 50%; transform: translateY(-62%); padding: 6px; border-radius: 18px; display: flex; flex-direction: column; gap: 6px; }
+.mbtn { width: 66px; height: 50px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 15px; font-weight: 700; color: var(--muted); background: rgba(70,82,140,.28); }
+.mbtn small { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 11px; opacity: .8; }
+.mbtn.on { color: #fff; background: var(--grad); box-shadow: 0 0 16px rgba(91,79,248,.55); }
+.mbtn:active { transform: scale(.95); }
+.na { opacity: .3; pointer-events: none; }
+
+/* joysticks: a dark glass orb inside a turning iridescent light ring (光圈.jpg); the knob has eyes that look where you push */
+.stick { position: fixed; bottom: calc(var(--sb) + 8px); width: var(--stick); aspect-ratio: 1; border-radius: 50%; touch-action: none; }
+#stickL { left: calc(var(--sl) + 12px); } #stickR { right: calc(var(--sr) + 12px); }
+#stickH { width: calc(var(--stick) * .52); left: calc(var(--sl) + 12px + var(--stick) * .24); bottom: calc(var(--sb) + var(--stick) + 34px); }
+#stickH.manual .ring { opacity: 1; } #stickH.manual .cap { color: #fff; }
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.stick .base { position: absolute; inset: 3%; border-radius: 50%;
+  background: radial-gradient(circle at 42% 36%, rgba(40,46,80,.38), rgba(3,4,12,.5) 70%);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); box-shadow: inset 0 0 18px rgba(120,140,255,.18); }
+.stick .ring, .stick .bloom, .stick .chroma { position: absolute; border-radius: 50%; animation: spin 9s linear infinite;
+  background: conic-gradient(from var(--a), #2f8cff, #48e4ff 12%, #6b5cff 30%, #ff4fd8 47%, #9b3cff 62%, #2f8cff 80%, #c2ecff 91%, #2f8cff); }
+.stick .ring { inset: 1.5%; -webkit-mask: radial-gradient(circle, transparent 66%, #000 67.5%, #000 70.5%, transparent 72%);
+  mask: radial-gradient(circle, transparent 66%, #000 67.5%, #000 70.5%, transparent 72%); opacity: .8; }
+.stick .bloom { inset: -8%; -webkit-mask: radial-gradient(circle, transparent 46%, #000 56%, #000 60%, transparent 70%);
+  mask: radial-gradient(circle, transparent 46%, #000 56%, #000 60%, transparent 70%); filter: blur(9px); opacity: .5; }
+.stick .chroma { inset: 1.5%; transform: translate(2px, 1px); filter: hue-rotate(70deg); mix-blend-mode: screen; opacity: .35;
+  -webkit-mask: radial-gradient(circle, transparent 66%, #000 68%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 66%, #000 68%, #000 70%, transparent 72%); }
+@keyframes spin { to { --a: 360deg; } }
+.stick.on .ring { opacity: 1; } .stick.on .bloom { opacity: .95; } .stick.on .chroma { opacity: .6; }
+.stick.on .ring, .stick.on .bloom, .stick.on .chroma { animation-duration: 3s; }
+.stick .arrows { position: absolute; inset: 0; color: rgba(225,232,255,.45); }
+.stick .knob { position: absolute; left: 50%; top: 50%; width: 36%; aspect-ratio: 1; margin: -18% 0 0 -18%; border-radius: 50%; will-change: transform;
+  background: radial-gradient(circle at 38% 30%, #3a4060, #0b0d18 62%, #05060c); box-shadow: 0 0 20px rgba(91,110,255,.55); }
+.stick .knob::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; padding: 2px;
+  background: conic-gradient(from 200deg, #48e4ff, #6b5cff, #ff4fd8, #2f8cff, #48e4ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.stick .eyes { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 14%;
+  transform: translate(var(--ex, 0), var(--ey, 0)); transition: transform .08s; }
+.stick .eyes i { width: 15%; height: 26%; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.7); animation: blink 5.5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
+.stick .cap { position: absolute; left: 0; right: 0; top: -22px; text-align: center; font-size: 11px; color: var(--muted); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+
+/* action drawer: a tab at the bottom opens it */
+.drawer { position: fixed; left: 50%; bottom: var(--sb); transform: translate(-50%, calc(100% - 34px + var(--sb) + 2px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  width: min(560px, calc(100vw - 2 * var(--stick) - 70px)); min-width: 300px; }
+.drawer.open { transform: translate(-50%, 0); }
+.drawer .panel { transition: opacity .2s; } .drawer:not(.open) .panel { opacity: 0; pointer-events: none; }
+.handle { display: flex; align-items: center; gap: 6px; margin: 0 auto; height: 34px; padding: 0 18px; border-radius: 14px 14px 0 0; font-size: 13px; font-weight: 700;
+  border-bottom: 0; }
+.handle svg.i { width: 18px; height: 18px; transition: transform .28s; }
+.drawer.open .handle svg.i { transform: rotate(180deg); }
+.panel { border-radius: 22px; padding: 10px 12px 12px; background: rgba(16,22,52,.26); }
+.tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+.tab { height: 30px; padding: 0 16px; border-radius: 15px; font-size: 13px; color: var(--muted); background: rgba(70,82,140,.25); }
+.tab[aria-selected="true"] { color: #fff; background: var(--grad); }
+.acts { display: flex; justify-content: space-around; gap: 6px; }
+.act { width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.act .disc { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 35% 26%, rgba(255,255,255,.2), transparent 55%), linear-gradient(150deg, rgba(64,110,255,.26), rgba(120,60,240,.26));
+  box-shadow: inset 0 0 0 1.2px rgba(190,205,255,.42), 0 6px 16px rgba(20,20,80,.25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.act .disc svg { width: 40px; height: 40px; }
+/* the glyph styles sit on the symbols themselves (selectors do not reach into <use> copies) */
+symbol .p { fill: #fff; } symbol .s { fill: rgba(255,255,255,.45); }
+symbol .sl { fill: none; stroke: rgba(255,255,255,.6); stroke-width: 2.2; stroke-linecap: round; }
+symbol .ring { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; }
+symbol .cut { fill: none; stroke: #2a3170; stroke-width: 1.3; stroke-linejoin: round; }
+symbol .cutw { fill: none; stroke: #2a3170; stroke-width: 1.1; stroke-linecap: round; opacity: .8; } symbol .dk { fill: #2a3170; }
+.act:active .disc { transform: scale(.94); background: linear-gradient(150deg, rgba(64,110,255,.6), rgba(120,60,240,.6)); }
+.act .fill { position: absolute; inset: 0; background: conic-gradient(rgba(255,255,255,.45) var(--p, 0%), transparent 0); }
+.act.hold small { display: block; font-size: 10px; color: var(--muted); margin-top: -4px; }
+.act.pick .disc { box-shadow: inset 0 0 0 1.2px rgba(190,205,255,.42), 0 0 0 3px rgba(120,150,255,.55), 0 0 18px rgba(120,100,255,.7); }
+
+/* lying robot: a get-up bubble */
+.bubble { position: fixed; left: 50%; bottom: calc(var(--sb) + 60px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 22px 0 8px; border-radius: 28px; font-size: 17px; font-weight: 800; color: #fff;
+  background: var(--grad); box-shadow: 0 0 0 0 rgba(120,100,255,.7), 0 8px 24px rgba(40,30,160,.5); animation: bub 1.6s ease-out infinite; }
+.bubble .disc { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); }
+.bubble svg { width: 30px; height: 30px; }
+@keyframes bub { 70% { box-shadow: 0 0 0 16px rgba(120,100,255,0), 0 8px 24px rgba(40,30,160,.5); } 100% { box-shadow: 0 0 0 0 rgba(120,100,255,0), 0 8px 24px rgba(40,30,160,.5); } }
+.bubble:active { transform: translateX(-50%) scale(.96); }
+@media (orientation: portrait) { .bubble { bottom: calc(var(--sb) + var(--stick) + 90px); } }
+/* network panel */
+.netveil { position: fixed; inset: 0; background: rgba(6,10,28,.45); }
+.netpanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 28px);
+  overflow: auto; border-radius: 22px; padding: 14px 16px 16px; user-select: text; -webkit-user-select: text; }
+.netpanel h2 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: baseline; gap: 10px; }
+.netpanel h2 small { font-size: 12px; color: var(--muted); font-weight: 400; flex: 1; }
+.netx { width: 30px; height: 30px; border-radius: 15px; background: rgba(70,82,140,.3); color: var(--muted); }
+.nethint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.netbar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.netbar button { height: 28px; padding: 0 12px; border-radius: 14px; background: rgba(70,82,140,.35); color: var(--text); font-size: 12px; }
+.netlist { display: flex; flex-direction: column; gap: 4px; }
+.netitem { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 12px; background: rgba(70,82,140,.22); text-align: left; font-size: 14px; }
+.netitem.cur { background: var(--grad); }
+.netitem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.netitem small { color: var(--muted); font-size: 11px; } .netitem.cur small { color: #fff; }
+.netitem svg.i { width: 16px; height: 16px; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+.bars i { width: 3px; background: rgba(225,232,255,.25); border-radius: 1px; } .bars i.on { background: #e8eeff; }
+.netform { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.netsel { width: 100%; font-size: 13px; }
+.netform input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(6,10,28,.5); color: var(--text); padding: 0 12px; font-size: 15px; }
+.netform button { height: 40px; padding: 0 20px; border-radius: 12px; background: var(--grad); font-weight: 700; }
+.netmsg { min-height: 18px; margin: 10px 0 0; font-size: 13px; }
+.lock { position: fixed; inset: 0; display: none; place-items: center; background: rgba(6,10,28,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.lock.show { display: grid; }
+.lock .card { border-radius: 22px; padding: 20px 24px; text-align: center; font-size: 14px; }
+.lock button { margin-top: 14px; height: 40px; padding: 0 22px; border-radius: 14px; background: var(--grad); font-weight: 700; }
+
+@media (orientation: portrait) {
+  .app .bar, .app .state { display: none; }
+  .tools .opt { display: none; }
+  .modes { top: 92px; transform: none; }
+  .drawer { width: calc(100vw - 2 * var(--sl)); min-width: 0; bottom: calc(var(--sb) + var(--stick) + 30px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .modes { top: auto; transform: none; flex-direction: row; right: calc(var(--sr) + 6px); bottom: calc(var(--sb) + var(--stick) + 34px); padding: 5px; border-radius: 16px; }
+  .mbtn { width: 58px; height: 42px; font-size: 14px; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .app, .tools { height: 44px; } .app img { width: 32px; height: 32px; } .stop, .tool { height: 34px; }
+  .act .disc { width: 50px; height: 50px; } .act .disc svg { width: 34px; height: 34px; } .act { font-size: 12px; gap: 4px; }
+  .panel { padding: 8px 10px 10px; } .tabs { margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .stick .ring, .stick .bloom, .stick .chroma, .stick .eyes i, .bubble { animation: none; } .drawer, .handle svg.i { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-depth" viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="m2.5 12 9.5 5 9.5-5M2.5 16l9.5 5 9.5-5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-camoff" viewBox="0 0 24 24"><path d="M15.5 13v3a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 16V8A2.5 2.5 0 0 1 5 6h3m7.5 4.5 6-3.5v10l-6-3.5M3 3l18 18"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 3-1.5 4.5h-5L8 10.5zM12 7.5V3.2M16 10.5l4.3-1.4M14.5 15l2.7 3.7M9.5 15l-2.7 3.7M8 10.5 3.7 9.1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <!-- action glyphs, 32 x 32, duotone: .p = white, .s = white 45 %; no stick figures -->
+  <symbol id="a-heel" viewBox="0 0 32 32"><g transform="translate(8.5 4.5)"><path class="p" d="M3.2 6.6c1.6-.9 4.2-1.1 6-.3l2.6 3.9c2.6.8 6.2 1.4 8.7 2.6 1.6.8 2.2 2.3 1.4 3.4l-.4.5H2.6c-.6 0-.9-.4-.9-.9.1-3.3.4-6.4 1.5-9.2z"/>
+    <path class="s" d="M2.2 16.9h19.2v1.3c0 .3-.2.5-.5.5H2.7c-.3 0-.5-.2-.5-.5z"/>
+    <path class="p" d="M3.4 18.7h2.6l-.6 2.3H4zM8.4 18.7H11l-.6 2.3H9zM14.6 18.7h2.6l-.6 2.3h-1.4zM18.6 18.7h2.4l-.6 2.1h-1.3z"/>
+    <path class="cut" d="M10.6 9.6l1.6-1.1M12.6 10.3l1.6-1.1M14.6 11l1.5-1.1"/>
+    <path class="cutw" d="M4.4 14.2c4.4-.2 8.6-.9 12.3-2.1"/></g>
+    <circle class="s" cx="5.6" cy="21" r="4.4"/><path class="p" d="m5.6 18.6 2.2 1.6-.8 2.6H4.2l-.8-2.6z"/>
+    <path class="sl" d="M25 6C20.5 3.2 14.5 3.4 9.6 7.4"/><path class="p" d="m7.2 4.9 1 4.9 4.6-2.2z"/></symbol>
+  <symbol id="a-side" viewBox="0 0 32 32">
+    <path class="p" d="M10.6 2.5c2.1.2 3.4 2.6 3.6 6.4.1 2.4-.2 4.6-.4 6.8-.2 2.4.1 4.5.1 6.8 0 3.6-1.8 6.6-4.5 6.6s-4.5-2.6-4.6-6.2c-.1-2.6.4-4.6.3-7-.1-2.3-.9-4-.7-6.6.3-4.2 3.2-7 6.2-6.8z"/>
+    <ellipse class="dk" cx="9.6" cy="23.6" rx="2.3" ry="3.1"/>
+    <path class="cut" d="M7.6 10.2l4 2.2M11.6 10.2l-4 2.2M7.6 13.6l4 2.2M11.6 13.6l-4 2.2M7.8 17l3.6 2M11.4 17l-3.6 2"/>
+    <circle class="s" cx="25" cy="15" r="4.8"/><path class="p" d="m25 12.5 2.3 1.7-.9 2.7h-2.8l-.9-2.7z"/>
+    <path class="sl" d="M17 15h2"/><path class="sl" d="M17 24h7"/><path class="p" d="m27.5 24-3.6 2.5v-5z"/></symbol>
+  <symbol id="a-shot" viewBox="0 0 32 32">
+    <path class="s" d="M2 11.5l12 3.2-.8 2.6zM3.5 18.5l10.3-.6.4 2.6zM5 25l9.7-4 1 2.4z"/>
+    <circle class="p" cx="21.5" cy="17" r="8"/>
+    <path class="cut" d="m21.5 13 3.8 2.8-1.5 4.4h-4.6l-1.5-4.4zM21.5 9v4M25.3 15.8l3.9-1.3M23.8 20.2l2.4 3.3M19.2 20.2l-2.4 3.3M17.7 15.8l-3.9-1.3"/>
+  </symbol>
+  <symbol id="a-throw" viewBox="0 0 32 32">
+    <path class="sl" d="M5 27c1.5-9.5 6.8-16.5 15-19"/><path class="p" d="m23.5 6.6-4.1 4.1-1.2-4.6z"/>
+    <circle class="p" cx="22" cy="20" r="6.2"/>
+    <path class="cut" d="m22 17 2.9 2.1-1.1 3.4h-3.6l-1.1-3.4zM22 13.8V17M24.9 19.1l3-1M23.8 22.5l1.8 2.5M20.2 22.5l-1.8 2.5M19.1 19.1l-3-1"/>
+  </symbol>
+  <symbol id="a-flip" viewBox="0 0 32 32">
+    <path class="ring" d="M24.8 21.5A10.2 10.2 0 1 1 22.6 7.9"/><path class="p" d="M26.6 4.3 25.4 11l-6.4-2.3z"/>
+    <circle class="p" cx="16" cy="16.5" r="3.6"/>
+  </symbol>
+  <symbol id="a-hero" viewBox="0 0 32 32">
+    <path class="ring" d="M24.8 21.5A10.2 10.2 0 1 1 22.6 7.9"/><path class="p" d="M26.6 4.3 25.4 11l-6.4-2.3z"/>
+    <path class="p" d="m16 10.6 1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/>
+  </symbol>
+  <symbol id="a-flipb" viewBox="0 0 32 32">
+    <path class="ring" d="M7.2 21.5A10.2 10.2 0 1 0 9.4 7.9"/><path class="p" d="M5.4 4.3 6.6 11l6.4-2.3z"/>
+    <path class="p" d="M12.6 10.8h4.6c2.2 0 3.6 1.1 3.6 2.8 0 1.1-.6 1.9-1.6 2.3 1.4.4 2.2 1.4 2.2 2.8 0 2-1.6 3.3-4 3.3h-4.8zm2.6 2v2.5h1.7c.9 0 1.4-.5 1.4-1.2 0-.8-.5-1.3-1.4-1.3zm0 4.4v2.8h2c1 0 1.6-.5 1.6-1.4s-.6-1.4-1.6-1.4z"/>
+  </symbol>
+  <symbol id="a-getup" viewBox="0 0 32 32">
+    <rect class="s" x="3" y="25" width="26" height="3" rx="1.5"/>
+    <path class="p" d="M16 3.5 24 12h-5v10h-6V12H8z"/>
+    <path class="s" d="M6 17h3v5H6zM23 17h3v5h-3z"/>
+  </symbol>
+  <symbol id="a-sit" viewBox="0 0 32 32">
+    <path class="p" d="M13.2 2.5h5.6v6.5h4.7L16 16.8 8.5 9h4.7z"/>
+    <path class="p" d="M5 18.5h22a2 2 0 0 1 2 2v1.5H3v-1.5a2 2 0 0 1 2-2z"/>
+    <path class="s" d="M6 23h3v5.5H6zM23 23h3v5.5h-3z"/>
+  </symbol>
+  <symbol id="a-liftl" viewBox="0 0 32 32">
+    <path class="p" d="M9.6 1.5c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5S5.2 11.9 5.2 8.5c0-4.1 1.6-7 4.4-7zM6.3 16h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/>
+    <path class="p" d="M9.9 22.5l4.2 4.6h-2.7v3.4H8.4v-3.4H5.7z"/>
+    <path class="s" d="M22.4 9.5c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5s-4.6-2.1-4.6-5.5c0-4.1 1.6-7 4.4-7zM19.1 24h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/>
+  </symbol>
+  <symbol id="a-liftr" viewBox="0 0 32 32"><g transform="translate(32 0) scale(-1 1)">
+    <path class="p" d="M9.6 1.5c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5S5.2 11.9 5.2 8.5c0-4.1 1.6-7 4.4-7zM6.3 16h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/>
+    <path class="p" d="M9.9 22.5l4.2 4.6h-2.7v3.4H8.4v-3.4H5.7z"/>
+    <path class="s" d="M22.4 9.5c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5s-4.6-2.1-4.6-5.5c0-4.1 1.6-7 4.4-7zM19.1 24h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/></g>
+  </symbol>
+  <symbol id="a-auto" viewBox="0 0 32 32">
+    <path class="p" d="M9.6 3c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5S5.2 13.4 5.2 10C5.2 5.9 6.8 3 9.6 3zM6.3 17.5h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/>
+    <path class="s" d="M22.4 9.5c2.8 0 4.4 2.9 4.4 7 0 3.3-1.4 5.5-4.2 5.5s-4.6-2.1-4.6-5.5c0-4.1 1.6-7 4.4-7zM19.1 24h7.2l-.4 2.4c-.3 1.6-1.6 2.6-3.3 2.6s-3-1-3.3-2.6z"/>
+  </symbol>
+  <symbol id="a-exit" viewBox="0 0 32 32">
+    <path class="s" d="M18 4h6a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-6v-3h6a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-6z"/>
+    <path class="p" d="M11.5 8.5v5H21v5h-9.5v5L3 16z"/>
+  </symbol>
+</svg>
+
+<div class="stage">
+  <div class="cam" id="camBox"><img id="cam" alt="" hidden><svg id="overlay" viewBox="0 0 512 416" preserveAspectRatio="none"></svg></div>
+  <div class="camwarn" id="camWarn" hidden>画面重连中…</div>
+  <div class="empty" id="empty"><div><img src="/app.png" alt=""><p id="emptyTxt">第一视角画面加载中</p></div></div>
+  <div class="shade"></div>
+</div>
+
+<div class="brand" aria-hidden="true">Strikergy</div>
+<div class="app glass">
+  <img src="/app.png" alt="">
+  <span class="who"><em>K1</em>Skate</span>
+  <span class="bar"></span>
+  <span class="state"><span class="dot" id="link"></span><span id="mode">连接中</span><b id="gear"></b></span>
+</div>
+<div class="toast glass" id="toast" role="status"></div>
+
+<div class="tools glass">
+  <button class="stop" id="stopBtn" aria-label="阻尼：机器人立即软下来（B）" title="B 阻尼"><svg class="i"><use href="#i-power"/></svg>阻尼</button>
+  <span class="vsep"></span>
+  <div class="tool opt" title="视觉看到的球"><svg class="i"><use href="#i-ball"/></svg><b id="ball">—</b></div>
+  <div class="tool" id="batTool" hidden title="电量"><span class="batt" id="batt"><i class="lvl"></i><svg class="bolt" viewBox="0 0 10 15"><path d="M6 0 0 9h4l-1 6 7-9H6z"/></svg><b id="bat">—</b></span></div>
+  <button class="tool" id="netBtn" aria-label="网络设置" title="网络设置"><svg class="i"><use href="#i-wifi"/></svg></button>
+  <button class="tool" id="depthBtn" aria-label="深度画面" title="深度画面：近红远蓝"><svg class="i"><use href="#i-depth"/></svg></button>
+  <button class="tool" id="camBtn" aria-label="画面开关" title="画面开关"><svg class="i"><use href="#i-cam" id="camIcon"/></svg></button>
+</div>
+
+<nav class="modes glass" aria-label="模式">
+  <button class="mbtn" data-btn="x" id="mX">站立<small>X</small></button>
+  <button class="mbtn" data-btn="a" id="mA">站稳<small id="mAk">A</small></button>
+  <button class="mbtn" data-btn="y" id="mY"><span id="mYt">爬行</span><small>Y</small></button>
+</nav>
+
+<div class="stick" id="stickL" aria-label="左摇杆：前后、转向"><div class="bloom"></div><div class="base"></div><div class="ring"></div><div class="chroma"></div>
+  <svg class="arrows" viewBox="0 0 100 100"><path fill="currentColor" d="M50 9l4.5 5.5h-9zM50 91l4.5-5.5h-9zM9 50l5.5-4.5v9zM91 50l-5.5-4.5v9z"/></svg>
+  <div class="knob"><div class="eyes"><i></i><i></i></div></div><div class="cap">前后 · 转向</div></div>
+<div class="stick" id="stickR" aria-label="右摇杆：横移"><div class="bloom"></div><div class="base"></div><div class="ring"></div><div class="chroma"></div>
+  <svg class="arrows" viewBox="0 0 100 100"><path fill="currentColor" d="M9 50l5.5-4.5v9zM91 50l-5.5-4.5v9z"/></svg>
+  <div class="knob"><div class="eyes"><i></i><i></i></div></div><div class="cap">横移</div></div>
+
+<div class="stick head" id="stickH" aria-label="头部：推哪边看哪边，松手停住，10 秒后回到自动"><div class="bloom"></div><div class="base"></div><div class="ring"></div><div class="chroma"></div>
+  <svg class="arrows" viewBox="0 0 100 100"><path fill="currentColor" d="M50 9l4.5 5.5h-9zM50 91l4.5-5.5h-9zM9 50l5.5-4.5v9zM91 50l-5.5-4.5v9z"/></svg>
+  <div class="knob"></div><div class="cap" id="headCap">头部</div></div>
+
+<button class="bubble" id="getupBubble" hidden aria-label="起身"><span class="disc"><svg><use href="#a-getup"/></svg></span>起身</button>
+
+<section class="drawer" id="drawer">
+  <button class="handle glass" id="handle" aria-expanded="false"><svg class="i"><use href="#i-up"/></svg><span id="handleTxt">动作</span></button>
+  <div class="panel glass">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+</section>
+
+<div class="netveil" id="netVeil" hidden></div>
+<section class="netpanel glass" id="netPanel" hidden aria-label="网络设置">
+  <h2>网络<small id="netCur">读取中…</small><button class="netx" id="netClose" aria-label="关闭">✕</button></h2>
+  <p class="nethint">手机连不上机器人时：连机器人自己的热点 Wi-Fi，打开 http://10.42.0.1:8080</p>
+  <div class="netbar"><span>机器人能看到的 Wi-Fi</span><button id="netScan">重新扫描</button></div>
+  <div class="netlist" id="netList"></div>
+  <div class="netform" id="netForm" hidden>
+    <div class="netsel" id="netSel"></div>
+    <input id="netPw" type="password" placeholder="Wi-Fi 密码" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="netGo">连接</button>
+  </div>
+  <p class="netmsg" id="netMsg"></p>
+</section>
+
+<div class="lock" id="lock"><div class="card glass">另一台设备正在遥控这台机器人<br><button id="takeBtn">由我接管</button></div></div>
+
+<script>
+"use strict";
+// 11-25: k1_web.py reports this string in /status; a page that is older than the file on the robot reloads itself (a phone kept
+// showing the page from before an update: the 落脚 label never appeared). Change it with every edit of this file.
+const PAGE_V = "20261126c";
+// held-button bits, same as remote_control_service.WEB_BITS
+const BITS = {x:1, a:2, b:4, y:8, up:16, down:32, left:64, right:128, lb:256, lt:512, rb:1024, start:2048, rollf:4096, rollb:8192, rolll:16384, rollr:32768, rollp:65536, hand:131072, hand2:262144, hand3:524288, stairup:1048576, stairdown:2097152, sitdown:4194304, liftl:8388608, liftr:16777216, skate:33554432, skateup:67108864, skatetrack:134217728};
+const CATS = [
+  {name: "轮滑", acts: [{n:"轮滑", i:"auto", b:"skate"}, {n:"速滑", i:"auto", b:"skatetrack"}]},
+  {name: "穿鞋", acts: [{n: "坐下", i: "sit", b: "sitdown"}, {n: "抬左脚", i: "liftl", b: "liftl"}, {n: "抬右脚", i: "liftr", b: "liftr"}, {n: "起身", i: "getup", b: "lt"}, {n: "穿好起身", i: "getup", b: "skateup"}]},
+  {name: "楼梯", acts: [{n: "上楼", i: "getup", b: "stairup"}, {n: "下楼", i: "sit", b: "stairdown"}]},
+  {name: "踢球", acts: [{n: "后脚跟", i: "heel", b: "right"}, {n: "侧踢", i: "side", b: "left"}, {n: "推射", i: "shot", b: "rb"}]},
+  {name: "踩球", acts: [{n: "向前送", i: "side", b: "rollf"}, {n: "向后拉", i: "side", b: "rollb"}, {n: "向左拨", i: "side", b: "rolll"}, {n: "向右拨", i: "side", b: "rollr"}, {n: "往后蹬", i: "side", b: "rollp"}]},
+  {name: "技巧", acts: [{n: "抱球投球", i: "throw", b: "up"}, {n: "英雄翻", i: "hero", b: "lb", flip: "up"}, {n: "B 式翻", i: "flipb", b: "lb", flip: "down"}]},
+  {name: "倒立", acts: [{n: "倒立", i: "hero", b: "hand"}, {n: "行走倒立", i: "hero", b: "hand2"}, {n: "双脚起跳倒立", i: "hero", b: "hand3"}]},
+  {name: "姿态", acts: [{n: "起身", i: "getup", b: "lt"}, {n: "坐下", i: "sit", b: "down"}, {n: "官方步态", i: "auto", b: "start"}]},
+];
+// in the backflip ready mode the drawer shows these instead (take-off = hold 0.6 s)
+const FLIP = [{n: "英雄翻", i: "hero", b: "up", hold: true}, {n: "B 式翻", i: "flipb", b: "down", hold: true}, {n: "退出", i: "exit", b: "y"}];
+const NAMES = {x: "站立", a: "站稳", y: "爬行"};  // y in crawl = stand up (toast below)
+// buttons that do something in each state (run5_crawl / booster_robot_controller); the rest are dimmed and do nothing. B always works.
+const VALID = {
+  standby: ["x", "lt"], stand: ["a", "lt", "down"],  // lt only when lying, see ok()
+  run: ["a", "y", "right", "left", "rb", "up", "lb", "start", "rollf", "rollb", "rolll", "rollr", "rollp", "hand", "hand2", "hand3", "stairup", "stairdown", "sitdown", "skate", "skatetrack"],  // stairs back on 11-22 (user), off 11-21 after real-robot target jitter; no L2 while standing
+  crawl: ["y"], standup: [], flip: ["up", "down", "y"], flipping: [], getup: [], sit: ["lt"], ball: [], heel: [], side: [], power: [], rollf: [], rollb: [], rolll: [], rollr: [], rollp: [], hand: ["hand", "hand2", "hand3"], handdown: [], stair: [], sitdown: [], sitprop: ["liftl", "liftr", "lt", "skateup"], skategetup: [], liftl: ["liftl"], liftr: ["liftr"], skate: ["skatetrack"], skatetrack: ["skate"],
+};
+let tilt = null;  // trunk tilt (deg) from the controller
+const LYING = 50;
+const ok = (b) => b === "b" || !(mode in VALID) || (VALID[mode].includes(b) && (b !== "lt" || mode === "sit" || mode === "sitprop" || (tilt !== null && tilt > LYING)));
+const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())).slice(0, 12);
+const held = {}, sticks = {L: [0, 0], R: [0, 0], H: [0, 0]}, down = new Set();
+let headT = -1e9, take = false, mode = "unknown", lastOk = 0, inflight = false, camOn = true, cat = 0, toastT = 0, shownFlip = null, pick = null;
+const $ = (q) => document.querySelector(q);
+
+function press(b, ms = 220) { held[b] = performance.now() + ms; }
+function bits() {
+  const now = performance.now(); let v = 0;
+  for (const [b, until] of Object.entries(held)) { if (until > now) v |= BITS[b]; else delete held[b]; }
+  return v;
+}
+function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2200); }
+
+document.querySelectorAll("[data-btn]").forEach((el) => el.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); const b = el.dataset.btn; if (!ok(b)) return; press(b); buzz(12);
+  toast(b === "a" && mode === "run" ? "站稳" : b === "y" && mode === "crawl" ? "起立" : NAMES[b]);
+}));
+$("#stopBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); press("b", 400); sticks.L = [0, 0]; sticks.R = [0, 0]; buzz(60); toast("阻尼"); send(); });
+
+// action drawer
+function openDrawer(on) { $("#drawer").classList.toggle("open", on); $("#handle").setAttribute("aria-expanded", on); }
+$("#handle").addEventListener("click", () => openDrawer(!$("#drawer").classList.contains("open")));
+// 11-25 user: once a foot is up its button reads 落脚 (the drawer is redrawn when that changes, see render)
+const lab = (a) => ((a.b === "liftl" || a.b === "liftr") && mode === a.b ? "落脚" : a.n);
+let shownLift = "";
+function actHTML(a, k) {
+  return `<button class="act${a.hold ? " hold" : ""}${a.hold && a.b === pick ? " pick" : ""}${ok(a.b) ? "" : " na"}" data-b="${a.b}" data-k="${k}" aria-label="${lab(a)}"><span class="disc"><svg><use href="#a-${a.i}"/></svg></span>${lab(a)}${a.hold ? "<small>按住起跳</small>" : ""}</button>`;
+}
+function drawDrawer() {
+  const flip = mode === "flip";
+  shownFlip = flip;
+  $("#handleTxt").textContent = flip ? "后空翻" : "动作";
+  $("#tabs").hidden = flip;
+  $("#tabs").innerHTML = CATS.map((c, k) => `<button class="tab" role="tab" aria-selected="${k === cat}" data-k="${k}">${c.name}</button>`).join("");
+  const list = flip ? FLIP : CATS[cat].acts;
+  $("#acts").innerHTML = list.map(actHTML).join("");
+  $("#acts").querySelectorAll(".act").forEach((el) => bindAct(el, list[+el.dataset.k]));
+}
+$("#tabs").addEventListener("click", (e) => { const t = e.target.closest(".tab"); if (t) { cat = +t.dataset.k; drawDrawer(); } });
+function bindAct(el, a) {
+  if (!a.hold) {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); if (!ok(a.b)) return; press(a.b); buzz(15);
+      if (a.flip) { pick = a.flip; toast(`后空翻准备：站稳后按住「${a.n}」起跳`); drawDrawer(); return; }  // the drawer turns into the take-off keys
+      // 11-25 user: a lifted foot's button reads 落脚; the 穿鞋 buttons are pressed one after another, so the drawer stays open
+      const shoe = ["sitdown", "liftl", "liftr"].includes(a.b);
+      toast(mode === a.b && shoe ? "落脚" : "已启动：" + a.n); if (mode !== "flip" && !shoe) openDrawer(false);
+    });
+    return;
+  }
+  const disc = el.querySelector(".disc"); const fill = document.createElement("i"); fill.className = "fill"; disc.prepend(fill);
+  let t0 = 0, raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); fill.style.setProperty("--p", "0%"); };
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (!ok(a.b)) return; t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 600); fill.style.setProperty("--p", `${k * 100}%`);
+      if (k >= 1) { press(a.b); buzz([20, 40, 20]); toast("起跳：" + a.n); stop(); return; }
+      raf = requestAnimationFrame(step);
+    }; raf = requestAnimationFrame(step);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, stop));
+}
+drawDrawer();
+
+// sticks: L = forward/back (y) + turn (x), R = sideways (x), H = head (rate); dead zone 0.08
+function bindStick(el, name) {
+  const knob = el.querySelector(".knob"), eyes = el.querySelector(".eyes"); let pid = null;
+  const set = (x, y) => {
+    const r = Math.hypot(x, y); if (r > 1) { x /= r; y /= r; }
+    sticks[name] = [Math.abs(x) < 0.08 ? 0 : x, Math.abs(y) < 0.08 ? 0 : y];
+    const R = el.clientWidth * 0.3; knob.style.transform = `translate(${x * R}px, ${y * R}px)`;
+    if (eyes) eyes.style.setProperty("--ex", `${x * 14}%`); eyes.style.setProperty("--ey", `${y * 14}%`);
+  };
+  const move = (e) => { const b = el.getBoundingClientRect(), R = b.width * 0.3; set((e.clientX - b.left - b.width / 2) / R, (e.clientY - b.top - b.height / 2) / R); };
+  el.addEventListener("pointerdown", (e) => { pid = e.pointerId; el.setPointerCapture(pid); el.classList.add("on"); move(e); if (name === "H") headT = performance.now(); });
+  el.addEventListener("pointermove", (e) => { if (e.pointerId === pid) { move(e); if (name === "H") headT = performance.now(); } });
+  const end = (e) => { if (e.pointerId !== pid) return; pid = null; el.classList.remove("on"); set(0, 0); };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+bindStick($("#stickL"), "L"); bindStick($("#stickR"), "R"); bindStick($("#stickH"), "H");
+
+// PC keyboard: W/S forward-back, A/D sideways, Q/E turn, X stand, R run, C crawl, Space or B = damping
+addEventListener("keydown", (e) => {
+  if (e.repeat || e.target.tagName === "INPUT") return; const k = e.key.toLowerCase(); down.add(k);
+  if (k === "x") press("x"); if (k === "r") press("a"); if (k === "c") press("y");
+  if (k === "b" || k === " ") { press("b", 400); e.preventDefault(); }
+  if (k === "escape") openDrawer(false);
+});
+addEventListener("keyup", (e) => down.delete(e.key.toLowerCase()));
+addEventListener("blur", () => { down.clear(); sticks.L = [0, 0]; sticks.R = [0, 0]; });
+function command() {
+  const kb = (a, b) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0);
+  let vx = -sticks.L[1], wz = -sticks.L[0], vy = -sticks.R[0];
+  if (!vx) vx = kb("w", "s"); if (!wz) wz = kb("q", "e"); if (!vy) vy = kb("a", "d");
+  return {id, vx, vy, wz, hx: sticks.H[0], hy: -sticks.H[1], b: bits(), take};
+}
+
+// 20 Hz to the robot; the controller zeroes the sticks 0.35 s after the last one (closed page, locked phone, lost Wi-Fi)
+async function send() {
+  if (inflight || document.hidden) return; inflight = true;
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 800);
+  try {
+    const body = command(); take = false;
+    const r = await fetch("/cmd", {method: "POST", body: JSON.stringify(body), signal: ctl.signal});
+    render(await r.json()); lastOk = performance.now();
+  } catch (e) { /* shown by the link dot */ }
+  finally { clearTimeout(to); inflight = false; }
+}
+setInterval(send, 50);
+setInterval(() => {  // the robot holds a pushed head 10 s, then eases back to the policy's own head
+  const left = 10 - (performance.now() - headT) / 1000, on = left > 0;
+  $("#stickH").classList.toggle("manual", on); $("#headCap").textContent = on ? `头部 手动 ${Math.ceil(left)}s` : "头部";
+}, 250);
+let wasOk = true;
+setInterval(() => {
+  const ok = performance.now() - lastOk < 600;
+  $("#link").className = "dot " + (ok ? "on" : "bad");
+  if (!ok) $("#mode").textContent = "未连接";
+  if (!ok && wasOk) toast("连不上机器人：手机要和机器人连同一个 Wi-Fi。断开时机器人会自己停下");
+  wasOk = ok;
+}, 300);
+
+function render(s) {
+  if (s.page_v && s.page_v !== PAGE_V && !window._reloading) { window._reloading = true; location.reload(); return; }
+  mode = s.mode || "unknown";
+  $("#mode").textContent = s.label || "—";
+  $("#gear").textContent = mode === "run" ? s.gear : "";
+  $("#lock").classList.toggle("show", s.owner === false);
+  $("#ball").textContent = s.ball && s.ball.age < 3 ? `${Math.hypot(s.ball.x, s.ball.y).toFixed(1)}m` : "—";
+  if (s.battery) battery(s.battery.soc);
+  tilt = typeof s.tilt === "number" ? s.tilt : null;
+  camHeal = s.cam_heal || "";
+  $("#mYt").textContent = mode === "crawl" ? "起立" : mode === "standup" ? "起立中" : "爬行";
+  $("#getupBubble").hidden = !ok("lt") || mode === "unknown";
+  const on = {stand: "mX", run: "mA", crawl: "mY", standup: "mY"}[mode];
+  ["mX", "mA", "mY"].forEach((k) => $("#" + k).classList.toggle("on", k === on));
+  $("#mAk").textContent = mode === "run" ? `${s.gear} 档` : "A";
+  if (mode !== "flip" && mode !== "run" && mode !== "unknown") pick = null;
+  if ((mode === "flip") !== shownFlip) { drawDrawer(); if (mode === "flip") openDrawer(true); }
+  document.querySelectorAll("[data-btn], .act[data-b]").forEach((el) => el.classList.toggle("na", !ok(el.dataset.btn || el.dataset.b)));
+  const lift = mode === "liftl" || mode === "liftr" ? mode : "";
+  if (lift !== shownLift) { shownLift = lift; drawDrawer(); }
+  drawDets(s.dets, s.box);
+}
+
+// battery gauge: level colour, low blink, charging = the level went up over the last minute
+const socHist = [];
+function battery(soc) {
+  soc = Math.max(0, Math.min(100, soc)); const now = performance.now();
+  socHist.push([now, soc]); while (socHist.length && now - socHist[0][0] > 60000) socHist.shift();
+  const el = $("#batt"); $("#batTool").hidden = false;
+  el.style.setProperty("--p", soc); $("#bat").textContent = Math.round(soc);
+  el.classList.toggle("mid", soc < 50 && soc >= 20); el.classList.toggle("low", soc < 20);
+  el.classList.toggle("chg", socHist.length > 5 && soc - socHist[0][1] >= 0.5);
+  $("#batTool").title = `电量 ${soc.toFixed(1)}%`;
+}
+
+// everything the detector sees: the ball gets the team reticle, the rest a coloured corner box; a small caption under each
+const KINDS = {
+  ball: ["球", "#ffffff"], goalpost: ["门柱", "#ffd84a"], person: ["人", "#ff7aa8"], opponent: ["对方机器人", "#ff5a5a"],
+  lcross: ["L 形交点", "#5ef0c8"], tcross: ["T 形交点", "#5ef0c8"], xcross: ["十字交点", "#5ef0c8"],
+  penaltypoint: ["罚球点", "#7fd8ff"], brmarker: ["标记", "#c9a6ff"],
+};
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const dist = (o) => (typeof o.z === "number" ? ` · ${o.z.toFixed(1)}m` : "");  // depth camera range
+function caption(x, y, text, color, fs) {
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-family="PingFang SC, Noto Sans SC, sans-serif" font-weight="600"
+    fill="${color}" stroke="rgba(6,10,28,.75)" stroke-width="${fs * .28}" paint-order="stroke">${esc(text)}</text>`;
+}
+function drawDets(d, box) {
+  const svg = $("#overlay");
+  const objs = d ? d.objs : box ? [{l: "Ball", c: box.conf, b: box.xyxy}] : [];
+  const W = d ? d.w : box ? box.w : 512, H = d ? d.h : box ? box.h : 416;
+  if (!objs.length || !camOn) { svg.innerHTML = ""; return; }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const fs = 12 * W / Math.max(1, $("#camBox").clientWidth);  // 12 screen px whatever the zoom
+  let out = `<defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#1e7bff"/><stop offset="1" stop-color="#8b2cf5"/></linearGradient></defs>`;
+  for (const o of objs) {
+    const k = KINDS[o.l.toLowerCase()] || [o.l, "#e6ecff"], [x0, y0, x1, y1] = o.b, pct = Math.round(o.c > 1 ? o.c : o.c * 100) + "%";  // the detector reports 0-100
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (o.l.toLowerCase() === "ball") {
+      const r = Math.max(12, (x1 - x0) / 2 + 6), g = r * 0.45;
+      out += `<g fill="none" stroke="url(#gr)" stroke-width="2.5"><circle cx="${cx}" cy="${cy}" r="${r}"/>
+        <path d="M${cx - r - g} ${cy}h${g * 1.4} M${cx + r + g} ${cy}h${-g * 1.4} M${cx} ${cy - r - g}v${g * 1.4} M${cx} ${cy + r + g}v${-g * 1.4}"/></g>
+        <circle cx="${cx}" cy="${cy}" r="2.5" fill="#fff"/>` + caption(cx, cy + r + g + fs * 1.1, `${k[0]} ${pct}${dist(o)}`, "#fff", fs);
+      continue;
+    }
+    const w = x1 - x0, h = y1 - y0, c = Math.max(6, Math.min(w, h) * .28);  // corner marks, not a full rectangle
+    out += `<path fill="none" stroke="${k[1]}" stroke-width="${fs / 6}" stroke-linecap="round" opacity=".9"
+      d="M${x0} ${y0 + c}V${y0}H${x0 + c} M${x1 - c} ${y0}H${x1}V${y0 + c} M${x1} ${y1 - c}V${y1}H${x1 - c} M${x0 + c} ${y1}H${x0}V${y1 - c}"/>
+      <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${k[1]}" opacity=".06"/>` +
+      caption(cx, Math.min(H - 3, y1 + fs * 1.15), `${k[0]} ${pct}${dist(o)}`, k[1], fs);
+  }
+  svg.innerHTML = out;
+}
+
+// full-screen first-person view: one JPEG per request (/frame.jpg waits for the next frame), so a stalled connection
+// (Wi-Fi hiccup, a fall) is noticed and retried at once instead of freezing on the last picture. Off = the robot stops decoding.
+const cam = $("#cam");
+let camSeq = 0, camGen = 0, camLast = 0, camURL = null, camAR = "", camHeal = "", depthView = false;
+async function camLoop(gen) {
+  while (camOn && gen === camGen) {
+    if (document.hidden) { await new Promise((r) => setTimeout(r, 500)); continue; }
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 3000);
+    try {
+      const r = await fetch(`/frame.jpg?after=${camSeq}${depthView ? "&view=depth" : ""}`, {signal: ctl.signal, cache: "no-store"});
+      if (r.status === 200) {
+        camSeq = +r.headers.get("X-Seq") || camSeq + 1;
+        const url = URL.createObjectURL(await r.blob());
+        if (gen !== camGen) { URL.revokeObjectURL(url); break; }
+        await new Promise((res) => { cam.onload = cam.onerror = res; cam.src = url; });
+        if (camURL) URL.revokeObjectURL(camURL);
+        camURL = url; camLast = performance.now();
+        if (cam.hidden) { cam.hidden = false; $("#empty").hidden = true; }
+        const ar = `${cam.naturalWidth} / ${cam.naturalHeight}`;  // the size changes when crawling (turned)
+        if (ar !== camAR && cam.naturalWidth) {
+          camAR = ar; $("#camBox").style.setProperty("--ar", ar); $("#camBox").style.setProperty("--arn", cam.naturalWidth / cam.naturalHeight);
+        }
+      } else if (r.status !== 204) { await new Promise((res) => setTimeout(res, 1000)); }
+    } catch (e) { await new Promise((res) => setTimeout(res, 700)); }  // timed out / no network: try again
+    finally { clearTimeout(to); }
+  }
+}
+function startCam() { camGen++; camLoop(camGen); }
+setInterval(() => {  // no new frame for 2 s: say so over the last picture (it keeps retrying)
+  const stale = camOn && performance.now() - camLast > 2000;
+  $("#camWarn").textContent = camHeal ? camHeal + "…" : "画面重连中…";
+  $("#camWarn").hidden = !(camHeal && camOn) && (!stale || cam.hidden);
+  if (stale && cam.hidden) { $("#empty").hidden = false; $("#emptyTxt").textContent = "第一视角画面连接中…"; }
+}, 500);
+$("#camBtn").addEventListener("click", () => {
+  camOn = !camOn; $("#camIcon").setAttribute("href", camOn ? "#i-cam" : "#i-camoff"); $("#camBtn").classList.toggle("off", !camOn);
+  if (camOn) startCam(); else { camGen++; cam.removeAttribute("src"); cam.hidden = true; $("#empty").hidden = false; $("#emptyTxt").textContent = "画面已关闭，机器人不再处理图像"; }
+  toast(camOn ? "画面已打开" : "画面已关闭");
+});
+$("#takeBtn").addEventListener("click", () => { take = true; });
+// network panel: the robot's Wi-Fi (scan / connect); its own hotspot stays up throughout
+let netPick = null, netPoll = 0;
+function bars(sig) { const n = sig > 75 ? 4 : sig > 55 ? 3 : sig > 35 ? 2 : 1; return `<span class="bars">${[6, 9, 12, 14].map((h, k) => `<i style="height:${h}px" class="${k < n ? "on" : ""}"></i>`).join("")}</span>`; }
+async function netLoad(rescan) {
+  if (rescan) $("#netMsg").textContent = "扫描中…";
+  try {
+    const r = await (await fetch("/net" + (rescan ? "?rescan=1" : ""), {cache: "no-store"})).json();
+    const c = r.current || {};
+    $("#netCur").textContent = c.ssid ? `现在连着「${c.ssid}」 ${c.ip || ""}` : "现在没连 Wi-Fi";
+    $("#netList").innerHTML = (r.networks || []).map((n, k) => `<button class="netitem${n.inuse ? " cur" : ""}" data-k="${k}">
+      <span class="nm">${esc(n.ssid)}</span><small>${n.ghz}G</small>${n.secure ? '<svg class="i"><use href="#i-lock"/></svg>' : ""}${bars(n.signal)}</button>`).join("") || '<p class="nethint">没扫到 Wi-Fi</p>';
+    $("#netList").querySelectorAll(".netitem").forEach((el) => el.addEventListener("click", () => {
+      netPick = r.networks[+el.dataset.k]; $("#netForm").hidden = false;
+      $("#netSel").textContent = `连接「${netPick.ssid}」`; $("#netPw").hidden = !netPick.secure; $("#netPw").value = "";
+      if (netPick.secure) $("#netPw").focus();
+    }));
+    const j = r.job || {};
+    if (j.state === "connecting") { $("#netMsg").textContent = `正在连接「${j.ssid}」…`; clearTimeout(netPoll); netPoll = setTimeout(() => netLoad(false), 2000); }
+    else if (j.state === "ok") $("#netMsg").textContent = `已连上「${j.ssid}」。手机也连这个网，就能用 ${c.ip ? "http://" + c.ip + ":8080" : "新地址"} 打开`;
+    else if (j.state === "failed") $("#netMsg").textContent = `「${j.ssid}」${j.msg}`;
+    else if (rescan) $("#netMsg").textContent = "";
+  } catch (e) { $("#netMsg").textContent = "读不到机器人的网络信息"; }
+}
+function netOpen(on) { $("#netPanel").hidden = $("#netVeil").hidden = !on; if (on) netLoad(false); }
+$("#netBtn").addEventListener("click", () => netOpen(true));
+$("#netClose").addEventListener("click", () => netOpen(false));
+$("#netVeil").addEventListener("click", () => netOpen(false));
+$("#netScan").addEventListener("click", () => netLoad(true));
+$("#netGo").addEventListener("click", async () => {
+  if (!netPick) return;
+  const pw = $("#netPw").value;
+  if (netPick.secure && pw.length < 8) { $("#netMsg").textContent = "密码至少 8 位"; return; }
+  try {
+    const r = await (await fetch("/net/connect", {method: "POST", body: JSON.stringify({ssid: netPick.ssid, password: netPick.secure ? pw : ""})})).json();
+    $("#netMsg").textContent = r.ok ? `正在连接「${netPick.ssid}」…（手机如果连的不是机器人热点，可能会暂时断开）` : r.msg;
+    if (r.ok) { $("#netForm").hidden = true; setTimeout(() => netLoad(false), 2000); }
+  } catch (e) { $("#netMsg").textContent = "发送失败：手机和机器人断开了"; }
+});
+$("#depthBtn").addEventListener("click", () => {
+  depthView = !depthView; $("#depthBtn").classList.toggle("on", depthView); camSeq = 0;
+  if (camOn) startCam();
+  toast(depthView ? "深度画面：越红越近，越蓝越远" : "普通画面");
+});
+$("#getupBubble").addEventListener("pointerdown", (e) => { e.preventDefault(); if (!ok("lt")) return; press("lt"); buzz(30); toast("起身"); $("#getupBubble").hidden = true; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { sticks.L = [0, 0]; sticks.R = [0, 0]; } });
+document.addEventListener("contextmenu", (e) => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
+// first touch after opening: full screen + landscape (Android / PC; iPhone pages cannot go full screen: add to home screen instead)
+addEventListener("pointerdown", () => {
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!req || document.fullscreenElement || navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) return;
+  Promise.resolve(req.call(d, {navigationUI: "hide"}))
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape")).catch(() => {});
+}, {capture: true, once: true});
+// the title sits in the middle of the free space between the two top bars
+function placeBrand() {
+  const a = $(".app").getBoundingClientRect(), t = $(".tools").getBoundingClientRect(), b = $(".brand");
+  if (innerWidth > innerHeight) { b.style.left = a.right + "px"; b.style.right = (innerWidth - t.left) + "px"; }
+  else { b.style.left = b.style.right = ""; }
+}
+addEventListener("resize", placeBrand); setInterval(placeBrand, 1000); placeBrand();
+startCam();
+</script>
+</body>
+</html>

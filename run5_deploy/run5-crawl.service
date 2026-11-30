@@ -1,0 +1,14 @@
+[Unit]
+Description=K1 skate controller (run5_crawl joint program: stand, sit down + foot lifts, kip-up, hands-behind inline skating; waits for X) - started at boot
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/booster/Gait/custom/run5_deploy
+ExecStartPre=/bin/sleep 40
+ExecStart=/bin/bash /opt/booster/Gait/custom/run5_deploy/run_run5_crawl_boot.sh
+KillSignal=SIGINT
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,8 @@
+kip_landspin16               PASS  kip ['done', 87] | skate max tilt 24 | end z 0.59 | 背手站立 Hands:+0.00/+0.00 stand:+0.00/-0.00 forward ha:+1.04/-0.01 let go:+0.00/+0.00 back half:-0.88/+0.12 let go:+0.00/+0.02
+kip_landspin16_weakankle     PASS  kip ['done', 96] | skate max tilt 25 | end z 0.58 | 背手站立 Hands:-0.00/-0.00 stand:-0.00/-0.00 forward ha:+0.97/-0.02 let go:-0.00/+0.00 back half:-0.77/-0.03 let go:-0.00/+0.03
+sit_weakankle                PASS  feet up {'left': 0.304, 'right': 0.305}
+skate_fwdback                PASS  kip None | skate max tilt 26 | end z 0.61 | let go:-0.10/+0.00 full back:-0.97/+0.13 let go :-0.08/-0.05 full fwd:+1.28/+0.01 full back :-0.88/+0.07 hands off:-0.03/+0.00
+skate_slam_highdrag          PASS  kip None | skate max tilt 26 | end z 0.59 | 背手站立 Hands:+0.06/+0.03 stick slam:+1.23/+0.01 let go at :+0.00/-0.00
+skate_turns_weakankle        PASS  kip None | skate max tilt 25 | end z 0.58 | + right 0.:+0.97/-0.20 straight :+1.02/-0.02 + full lef:+0.98/+0.68 straight  :+0.96/-0.04 + full rig:+0.89/-0.64 let go:+0.00/-0.00
+speedskate_track             PASS  kip None | skate max tilt 23 | end z 0.62 | 1.5 right:+0.98/-0.40 1.5 straig:+1.06/+0.06 ease to 0:-0.00/+0.00 stand:+0.00/-0.00 back 0.5:-0.56/+0.02 stop:+0.07/+0.02
+speedskate_track_weakankle   PASS  kip None | skate max tilt 27 | end z 0.61 | 1.5 right:+1.01/-0.39 1.5 straig:+0.94/+0.15 ease to 0:-0.00/+0.00 stand:+0.00/-0.00 back 0.5:-0.58/+0.08 stop:+0.10/+0.01

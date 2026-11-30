@@ -1,0 +1,15 @@
+K1 Inline Skating (Strikergy-K1-Skate)
+Copyright 2026 Strikergy
+
+This product includes software derived from booster_deploy
+(https://github.com/BoosterRobotics/booster_deploy),
+Copyright 2025 Booster Robotics Technology Co., Ltd ("Booster Robotics"),
+licensed under the Apache License, Version 2.0. booster_deploy in turn includes
+IsaacLab utils (BSD-3-Clause, https://github.com/isaac-sim/IsaacLab/blob/main/LICENSE).
+
+run5_deploy/booster_deploy and run5_deploy/scripts/deploy.py come from booster_deploy and have been modified (button and stick input from the
+Booster remote and from a web App, safety stops, robot-specific settings). The rest of run5_deploy (the other tasks, the
+launcher and the web App) was written for this project. The models are not under the Apache License: see MODEL_LICENSE.md.
+
+
+The inline skate designs and the images in hardware/ are not covered by the Apache License; all rights reserved.
