@@ -96,7 +96,7 @@ Known limits are in the FAQ, mainly: forward tops out near 1.3 m/s; going backwa
 | Service | Parts only, self-assembly, no warranty | Assembled, six-month warranty |
 | All views | — | [view](hardware/images/skate_v2_sheet.jpg) |
 
-**Custom colours +$20. To order or customise: WeChat 13045130126, or message us on GitHub.**
+**Custom colours +$20. To order or customise: WeChat 13045130126, or email 2337964079@qq.com.**
 
 Notes for use are in [hardware](hardware/README.md). The skate designs are not open source.
 

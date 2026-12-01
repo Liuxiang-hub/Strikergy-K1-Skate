@@ -10,7 +10,7 @@
 
 模型按现状提供，不作任何保证。机器人和周围人员的安全由使用者负责，我们不承担因使用模型造成的任何损失。轮滑鞋的质保见 [hardware](hardware/README.zh-CN.md)，与本许可无关。
 
-联系：微信 13045130126，或 GitHub 私信。
+联系：微信 13045130126，或发邮件到 2337964079@qq.com。
 
 ---
 
@@ -24,4 +24,4 @@ The models are tuned for the two skates we sell (Gaibang and DragonTeeth); other
 
 The models are provided as is, without any warranty. The user is responsible for the safety of the robot and the people around it; we accept no liability for any loss from using the models. The skates' warranty is described in [hardware](hardware/README.md) and is separate from this licence.
 
-Contact: WeChat 13045130126, or a message on GitHub.
+Contact: WeChat 13045130126, or email 2337964079@qq.com.

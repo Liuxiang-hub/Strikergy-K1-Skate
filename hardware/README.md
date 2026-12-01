@@ -16,7 +16,7 @@ Both are four-wheel inline skates that a Booster K1 foot steps into and is strap
 
 **Custom colours: +$20.**
 
-**To order or customise: WeChat 13045130126, or message us on GitHub.**
+**To order or customise: WeChat 13045130126, or email 2337964079@qq.com.**
 
 Gaibang's assembly instructions come with the parts.
 
